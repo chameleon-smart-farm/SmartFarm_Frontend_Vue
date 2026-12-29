@@ -76,28 +76,24 @@ export default {
 
      const tokenTest = async () => {
 
-      await test()
-          .then(() => {
-            
-            console.log("LoginPage : 서버 연결 성공 & 유효한 Access Token")
-
-            router.push({
-              name : "SelectHousePage"
-            })
+      try {
+        await test();
+        console.log("LoginPage : 서버 연결 성공 & 유효한 Access Token")
+        
+        router.push({
+          name : "SelectHousePage"
+        })
+      } catch (e) {
+        if( e.response && e.response.status === 401 && e.response.data.new_access_token !=null){
+          router.push({
+            name : "SelectHousePage"
           })
-          .catch((e) => {
-            if( e.response && e.response.status === 401 && e.response.data.new_access_token !=null){
-              console.log("LoginPage : 새로운 access_token 발행 : " + e.response.data.new_access_token)
-
-              router.push({
-                name : "SelectHousePage"
-              })
-            }else if(e.response){
-              console.log("LoginPage 에러 : " + e.response.data)
-            }else{
-              console.log("LoginPage 에러 : " + e.message)
-            }
-          })
+        }else if(e.response){
+          console.log("LoginPage 에러 : " + e.response.data)
+        }else{
+          console.log("LoginPage 에러 : " + e.message)
+        }
+      }
     }
 
     tokenTest();
@@ -123,44 +119,37 @@ export default {
       // 로그인 실패 팝업 가리기
       ifFalse.value = false;
 
+      try {
+        await login(data);
 
-      await login(data)
-        .then( async () => {
+        // 사용자 이름 받아오기
+        await getName();
 
-          // 사용자 이름 받아오기
-          await getName();
-
-          // 농장 선택 페이지 이동
-          router.push({
-            name : "SelectHousePage"
-          })
+        // 농장 선택 페이지 이동
+        router.push({
+          name : "SelectHousePage"
         })
-        .catch((e) => {
-          console.log("LoginPage 에러 : " + e.message);
-          error_msg.value = e.message;
-          // 로그인 실패시 실패했다는 팝업
-          ifFalse.value = true;
-        })
+      } catch (e) {
+        console.log("LoginPage 에러 : " + e.message);
+        error_msg.value = e.message;
+        // 로그인 실패시 실패했다는 팝업
+        ifFalse.value = true;
+      }
 
-        // 로딩화면 종료
-        store.dispatch('triggerLOADING', false, Boolean);
+      // 로딩화면 종료
+      store.dispatch('triggerLOADING', false, Boolean);
 
     }
 
     // 사용자 이름 받아오기
     const getName = async () => {
-      await get_name()
-        .then((response) => {
-          store.dispatch('triggerUSERNAME', response.data );
-        })
-        .catch((e) => {
-          if(e.status === 401 && e.response.data.new_access_token !=null){
-              console.log("LoginPage : 새로운 access_token 발행 : " + e.response.data.new_access_token)
-              getName();
-            }else{
-              console.log("LoginPage - getName 에러 : " + e.message)
-            }
-        })
+
+      try {
+        const response = await get_name();
+        store.dispatch('triggerUSERNAME', response.data );
+      } catch (e) {
+        console.log("LoginPage - getName 에러 : " + e.message)
+      }
     }
 
     // 회원가입 페이지 이동

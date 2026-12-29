@@ -53,7 +53,7 @@
 import { useStore } from 'vuex';
 import { useRouter } from 'vue-router';
 import { ref, computed, onMounted} from 'vue';
-import { get_sensor_list, set_access_token } from '@/axios';
+import { get_sensor_list } from '@/axios';
 
 export default {
   setup() {
@@ -85,29 +85,14 @@ export default {
 
     // 센서 목록 가져오기
     const getSensorList = async () => {
-        await get_sensor_list(store.state.house_id)
-            .then((response) => {
-                sensors.value = response.data;
-            })
-            .catch((e) => {
-                /**
-                 * 토큰 만료 오류
-                 * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-                 * 400 ~ 599 에러라면 에러 메시지 출력
-                 * 다른 오류라면 login 페이지로 이동
-                 */
-                if(e.status === 401 && e.response.data.new_access_token !=null){
-                    set_access_token(e.response.data.new_access_token);
-                    getSensorList();
-                }else if (e.status === 401){
-                    router.push({ name : "Login" })
-                }
-                else if(e.status >= 400 && e.status < 600){
-                    console.log("SensorPage 에러 : " + e.message);
-                }else{
-                    router.push({ name : "Login" })
-                }
-            })
+
+        try {
+          const response = await get_sensor_list(store.state.house_id)
+          sensors.value = response.data;
+        } catch (e) {
+          console.log("ListHouseStatusPage 에러 : " + e.message);
+        }
+        
         loading.value = false;
     }
 
