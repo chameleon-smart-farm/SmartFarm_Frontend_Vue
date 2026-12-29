@@ -65,21 +65,20 @@ export default {
 
         // 시리얼 번호 확인 후 농장 정보 입력 페이지로 이동
         const toAddHouse = async () => {
+            
+            try {
+                const response = await confirm_serial(serial_num.value)
 
-            // 검증을 통과한다면 이동, 실패한다면 팝업문
-            await confirm_serial(serial_num.value)
-                .then((response) => {
-                    console.log("SerialCheckPage - house_id : " + response.data);
+                console.log("SerialCheckPage - house_id : " + response.data);
 
-                    router.push({
-                        name : "AddHousePage",
-                        params : { house_id : response.data}
-                    })
+                router.push({
+                    name : "AddHousePage",
+                    params : { house_id : response.data}
                 })
-                .catch((e) => {
-                    ifFalse.value = true;
-                    error_msg.value = e.message;
-                })
+            } catch (e) {
+                ifFalse.value = true;
+                error_msg.value = e.message;
+            }
         }
 
         return {

@@ -65,16 +65,14 @@
 
 <script>
 import { useStore } from 'vuex';
-import { useRouter } from 'vue-router';
 import { ref } from 'vue';
-import { get_user_setting_info, post_user_setting, set_access_token } from '@/axios';
+import { get_user_setting_info, post_user_setting } from '@/axios';
 
 export default {
   setup() {
 
-    // store 변수, router 변수
+    // store 변수
     const store = useStore();
-    const router = useRouter();
 
     // NavBar 보이기
     store.dispatch('triggerSHOWNAV', true, Boolean);
@@ -96,38 +94,16 @@ export default {
     const getUserSetting = async () => {
 
         for(const s of settings.value ){
-            await get_user_setting_info(s.key, store.state.house_id)
-                .then((response) => {
-                    s.value = response.data.value;
-                    console.log( s.key + " : " + response.data.value)
-                })
-                .catch(async (e) => {
+
+          try {
             
-                    /**
-                     * 토큰 만료 오류
-                     * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-                     * 400 ~ 599 에러라면 에러 메시지 출력
-                     * 다른 오류라면 login 페이지로 이동
-                     */
-                    if(e.status === 401 && e.response.data.new_access_token !=null){
-                        set_access_token(e.response.data.new_access_token);
-                        // 오류가 발생한 항목만 재호출
-                        const retryResponse = await get_user_setting_info(s.key, store.state.house_id);
-                        s.value = retryResponse.data.value;
-                        console.log( "re_" + s.key + " : " + retryResponse.data.value)
-                    }else if (e.status === 401){
-                        router.push({
-                            name : "Login"
-                        })
-                    }
-                    else if(e.status >= 400 && e.status < 600){
-                        console.log("MainPage 에러 : " + e);
-                    }else{
-                        router.push({
-                            name : "Login"
-                        })
-                    }
-                })
+            const response = await get_user_setting_info(s.key, store.state.house_id)
+            s.value = response.data.value;
+            console.log( s.key + " : " + response.data.value)
+
+          } catch (e) {
+            console.log("UserSettingPage 에러 : " + e);
+          }
         }
 
 
@@ -151,35 +127,14 @@ export default {
 
         const data = { "value" : s.value };
 
-        await post_user_setting(store.state.house_id, s.key, data)
-          .then(() => {
-              editMode.value = false;
-          })
-          .catch((e) => {
-      
-              /**
-               * 토큰 만료 오류
-               * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-               * 400 ~ 599 에러라면 에러 메시지 출력
-               * 다른 오류라면 login 페이지로 이동
-               */
-              if(e.status === 401 && e.response.data.new_access_token !=null){
-                  set_access_token(e.response.data.new_access_token);
-                  getUserSetting();
-              }else if (e.status === 401){
-                  router.push({
-                      name : "Login"
-                  })
-              }
-              else if(e.status >= 400 && e.status < 600){
-                  console.log("MainPage 에러 : " + e);
-              }else{
-                  router.push({
-                      name : "Login"
-                  })
-              }
-          })
+        try {
 
+          await post_user_setting(store.state.house_id, s.key, data)
+          editMode.value = false;
+
+        } catch (e) {
+          console.log("UserSettingPage 에러 : " + e);
+        }
       }
 
       getUserSetting();

@@ -129,6 +129,16 @@
         <div id="carouselExampleIndicators" class="carousel slide" data-bs-ride="false" data-bs-interval="false">
             <div class="carousel-inner" data-bs-ride="false" data-bs-interval="false">
 
+                <!-- 로딩 중일 때 스켈레톤 -->
+                <div v-if="loading" class="row">
+                    <div class="col-md-4 col-sm-6 mb-4 mt-4">
+                    <div class="skeleton-card">
+                        <div class="skeleton-title"></div>
+                        <div class="skeleton-status"></div>
+                    </div>
+                    </div>
+                </div>
+
                 <!-- 농장 반복문 -->
                 <div v-for="(house, index) in house_list" 
                  :key="house.house_id" 
@@ -137,22 +147,10 @@
 
                     <!-- 수정 -->
                     <div class="mt-1 d-flex justify-content-end" style="margin-right: 2%;" >
-                        <button class="btn btn-outline-warning m-1"  v-if="!isMidifyHouse" @click.stop.prevent="toModifyHouse">수정</button>
+                        <button class="btn btn-outline-warning m-1"  v-if="!isMidifyHouse" @click.stop.prevent="toModifyHouse(house)">수정</button>
                         <button class="btn btn-outline-warning m-1"  v-if="isMidifyHouse" @click="modifyHouse(house.house_id)">수정완료</button>
                         <button class="btn btn-outline-secondary m-1" v-if="isMidifyHouse" @click="modifyCancleHouse">취소</button>
                     </div>
-
-                    
-                    <!-- 로딩 중일 때 스켈레톤 -->
-                    <div v-if="loading" class="row">
-                        <div class="col-md-4 col-sm-6 mb-4 mt-4">
-                        <div class="skeleton-card">
-                            <div class="skeleton-title"></div>
-                            <div class="skeleton-status"></div>
-                        </div>
-                        </div>
-                    </div>
-
 
                     <!-- 농장 이름 -->
                     <div class="row atr" >
@@ -188,11 +186,11 @@
 
                 </div> <!-- 농장 반복문 끝 -->
             </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="prev">
+            <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="prev" :disabled="isMidifyHouse" >
                 <span class="carousel-control-prev-icon" aria-hidden="true"></span>
                 <span class="visually-hidden" >Previous</span>
             </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="next">
+            <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="next" :disabled="isMidifyHouse" >
                 <span class="carousel-control-next-icon" aria-hidden="true"></span>
                 <span class="visually-hidden">Next</span>
             </button>
@@ -212,7 +210,7 @@ import { useStore } from 'vuex';
 import { useRouter } from 'vue-router';
 import { ref } from 'vue';
 import { get_user_info, put_user_info,
-    get_house_info, put_house_info, set_access_token } from '@/axios';
+    get_house_info, put_house_info } from '@/axios';
 
 export default {
 
@@ -231,31 +229,17 @@ export default {
 
         // 사용자 정보 얻어오기
         const getUserInfo = async () => {
-            await get_user_info()
-                .then((response) => {
-                    user_name.value = response.data.user_name;
-                    user_faw_crop.value = response.data.faw_crop;
-                    user_id.value = response.data.user_id;
-                })
-                .catch((e) => {
-                    /**
-                     * 토큰 만료 오류
-                     * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-                     * 400 ~ 599 에러라면 에러 메시지 출력
-                     * 다른 오류라면 login 페이지로 이동
-                     */
-                    if(e.status === 401 && e.response.data.new_access_token !=null){
-                        set_access_token(e.response.data.new_access_token);
-                        getUserInfo();
-                    }else if(e.status >= 400 && e.status < 600){
-                        console.log("MyPage 에러 : " + e.message);
-                    }
-                    else{
-                        router.push({
-                            name : "Login"
-                        })
-                    }
-                })
+
+            try {
+                const response = await get_user_info();
+
+                user_name.value = response.data.user_name;
+                user_faw_crop.value = response.data.faw_crop;
+                user_id.value = response.data.user_id;
+
+            } catch (e) {
+                console.log("MyPage 에러 : " + e.message);
+            }
         }
 
         getUserInfo();
@@ -286,30 +270,15 @@ export default {
                 "faw_crop": modi_user_faw_crop.value
             }
 
-            await put_user_info(data)
-                .then(() => {
-                    isMidifyUser.value = false;
-                    getUserInfo();
-                })
-                .catch((e) => {
-                    /**
-                     * 토큰 만료 오류
-                     * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-                     * 400 ~ 599 에러라면 에러 메시지 출력
-                     * 다른 오류라면 login 페이지로 이동
-                     */
-                    if(e.status === 401 && e.response.data.new_access_token !=null){
-                        set_access_token(e.response.data.new_access_token);
-                        modifyUser();
-                    }else if(e.status >= 400 && e.status < 600){
-                        console.log("MyPage 에러 : " + e.message);
-                    }else{
-                        router.push({
-                            name : "Login"
-                        })
-                    }
-                })
+            try {
+                await put_user_info(data);
 
+                isMidifyUser.value = false;
+                getUserInfo();
+
+            } catch (e) {
+                console.log("MyPage 에러 : " + e.message);
+            }
         }
 
         // 농장 리스트
@@ -320,29 +289,16 @@ export default {
 
         // 사용자의 농장 리스트 얻어오기
         const getHouseList = async () => {
-            await get_house_info()
-                .then((response) => {
-                    house_list.value = response.data;
-                })
-                .catch((e) => {
-                    /**
-                     * 토큰 만료 오류
-                     * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-                     * 400 ~ 599 에러라면 에러 메시지 출력
-                     * 다른 오류라면 login 페이지로 이동
-                     */
-                    if(e.status === 401 && e.response.data.new_access_token !=null){
-                        set_access_token(e.response.data.new_access_token);
-                        getHouseList();
-                    }else if(e.status >= 400 && e.status < 600){
-                        console.log("MyPage 에러 : " + e.message);
-                    }else{
-                        router.push({
-                            name : "Login"
-                        })
-                    }
-                })
-            loading.value = false;
+
+            try {
+                const response = await get_house_info();
+                house_list.value = response.data;
+
+                loading.value = false;
+
+            } catch (e) {
+                console.log("MyPage 에러 : " + e.message);
+            }         
         }
 
         getHouseList();
@@ -359,7 +315,11 @@ export default {
         const house_crop = ref("");
 
         // 농장 정보 수정 틀로 변경
-        const toModifyHouse = () => {
+        const toModifyHouse = (house) => {
+
+            house_name.value = house.house_name;
+            house_crop.value = house.house_crop;
+
             isMidifyHouse.value = true;
         }
 
@@ -372,29 +332,13 @@ export default {
                 "house_name": house_name.value
             }
 
-            await put_house_info(data)
-                .then(() => {
-                    isMidifyHouse.value = false;
-                    getHouseList();
-                })
-                .catch((e) => {
-                    /**
-                     * 토큰 만료 오류
-                     * 401 에러와 함께 새로운 토큰이 왔다면 기존의 access_token 값에 덮어 씌우고 다시 메서드 요청
-                     * 400 ~ 599 에러라면 에러 메시지 출력
-                     * 다른 오류라면 login 페이지로 이동
-                     */
-                     if(e.status === 401 && e.response.data.new_access_token !=null){
-                        set_access_token(e.response.data.new_access_token);
-                        modifyHouse();
-                    }else if(e.status >= 400 && e.status < 600){
-                        console.log("MyPage 에러 : " + e.message);
-                    }else{
-                        router.push({
-                            name : "Login"
-                        })
-                    }
-                })
+            try {
+                await put_house_info(data);
+                isMidifyHouse.value = false;
+                getHouseList();
+            } catch (e) {
+                console.log("MyPage 에러 : " + e.message);
+            }
         }
 
         // 농장 추가 페이지로 이동
@@ -496,6 +440,13 @@ export default {
     /* background-color: rgba(255, 0, 0, 0.2); */
 }
 
+/* 농장 수정 시 슬라이드 클릭 금지 */
+.carousel-control-prev:disabled,
+.carousel-control-next:disabled {
+    pointer-events: none;
+    opacity: 0.3;
+    cursor: not-allowed;
+}
 
 /* 스켈레톤 카드 */
 .skeleton-card {

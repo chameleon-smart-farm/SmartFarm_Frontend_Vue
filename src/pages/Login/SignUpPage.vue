@@ -130,16 +130,16 @@ export default {
           }
 
           // 성공이라면 로그인 페이지로 이동, 실패라면 실패 팝업
-          await sign_up(data)
-            .then(() => {
-                router.push({
-                    name : "Login"
-                })
+          try {
+            await sign_up(data)
+
+            router.push({
+              name : "Login"
             })
-            .catch((e) => {
-                ifFalse.value = true;
-                error_msg.value = e.message;
-            })
+          } catch (e) {
+            ifFalse.value = true;
+            error_msg.value = e.message;
+          }
         }
 
         return{
